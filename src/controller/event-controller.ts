@@ -30,6 +30,15 @@ export class EventController extends ControllerHandler {
             if (!pEnd.isAfter(pStart)) {
                 return this.error(response, 400, error_message.end_time_before_start_time);
             }
+            const query: Partial<IEvent> = {
+                startTime: pStart,
+                endTime: pEnd,
+            }
+            const event_list = await this.list_service.listEvents(query) as IEvent[]
+            if (event_list && event_list.length > 0) {
+                return this.jsonResponse(response, { conflict: true, message: "Conflict event(s) found", conflicts: event_list });
+            }
+            console.log("event list",event_list);
             const newEvent:IEvent = {
                 title: body.title,
                 description: body.description,
@@ -123,7 +132,6 @@ export class EventController extends ControllerHandler {
 
             return this.jsonResponse(response, {
                 conflict: true,
-                conflicts,
                 suggestedTimes: { startTime: suggestedStart.toISOString(true), endTime: suggestedEnd.toISOString(true) }
             });
         } catch (err) {
